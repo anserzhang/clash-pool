@@ -1,3 +1,23 @@
+# Qobuz 规则集（clash-pool 仓库维护）
+#
+# 为什么要有这份列表：
+#   Qobuz 的播放地址是带签名的短时效 URL，服务端把签名和请求出口 IP 绑定。
+#   一旦「接口请求」和「音频流」走了两个不同的出口 IP（两个节点/两个国家），
+#   播放必然失败 —— 表现就是：能登录、能看专辑列表、一播放就报错或一直转圈。
+#
+# 2026-12-07 实测（路由器 mihomo 日志，手机 192.168.2.180）：
+#   www.qobuz.com / static.qobuz.com / qws-us-prod.qobuz.com  -> 🎵 Qobuz 组（出口 A）
+#   streaming-qobuz-sec.akamaized.net                         -> 🚀 节点选择（出口 B）  <-- 音频流在这
+#   qobuz-qobuz-prod.web.arc-cdn.net / qobuz.surveysparrow.com -> 🐟 漏网之鱼（出口 C）
+#   => 接口和音频三个出口，签名 URL 必然对不上。
+#
+# 所以这份列表必须同时覆盖「站点域名」和「CDN 域名」，并且要排在转换后那条
+# 通吃的 DomainSuffix(akamaized.net)（线上 index 2852）之前 —— Qobuz 规则在 76 段，天然更靠前。
+
+# ---- 兜底：一条盖住所有含 "qobuz" 的主机名（含各 CDN / 地区站变体）----
+DOMAIN-KEYWORD,qobuz
+
+# ---- Qobuz 站点主域（DoH 逐个验证过存在）----
 DOMAIN-SUFFIX,qobuz.com
 DOMAIN-SUFFIX,qobuz.io
 DOMAIN-SUFFIX,qobuz.de
@@ -20,12 +40,25 @@ DOMAIN-SUFFIX,qobuz.org
 DOMAIN-SUFFIX,qobuz.info
 DOMAIN-SUFFIX,qobuz.biz
 DOMAIN-SUFFIX,qobuz.tv
+
+# ---- Web 播放器静态资源（主机名里没有 "qobuz"，必须单列）----
 DOMAIN,d3sv7nhxekuco4.cloudfront.net
+
+# ---- 防仿冒 / 钓鱼域名（主机名里也没有 "qobuz"）----
 DOMAIN-SUFFIX,cobeuz.fr
 DOMAIN-SUFFIX,cobuz.fr
 DOMAIN-SUFFIX,cobuzz.fr
 DOMAIN-SUFFIX,kobuz.fr
 DOMAIN-SUFFIX,quobuz.com
 DOMAIN-SUFFIX,quobuz.fr
+
+# ---- 音频流 / 回源 CDN（DoH 验证存在；KEYWORD 已能覆盖，这里留显式条目做冗余）----
+DOMAIN,streaming-qobuz-sec.akamaized.net
+DOMAIN,streaming-qobuz.akamaized.net
+DOMAIN,streaming-qobuz-sec-edge.akamaized.net
+DOMAIN,qobuz-qobuz-prod.web.arc-cdn.net
+DOMAIN,qobuz.surveysparrow.com
+
+# ---- 兜底 IP（Akamai 回源）----
 IP-CIDR,52.211.1.180/32,no-resolve
 IP-CIDR,99.81.97.56/32,no-resolve
