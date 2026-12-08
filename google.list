@@ -1,0 +1,67 @@
+# Gmail / Google 账号服务域名集（clash-pool 仓库维护）
+#
+# 用途：把 Gmail / Google 登录流量单独摘出来，走「📧 Gmail」组，出口可手动切。
+#
+# 为什么单独一组（2026-12-07 实测）：
+#   Google 的「账号体系」端点（accounts./myaccount./apis.）对某些出口 IP 直接
+#   RST 掉 TLS 握手，而 mail./play./www. 照常能用。Gmail 登录要靠账号体系，
+#   所以节点选得不对时，表现就是「Gmail 打不开」——但 DNS 和规则都是好的。
+#   2026-12-07 全节点实测：新加坡 10 个节点 + 美国高速01 属于这一档。
+#   「📧 Gmail」组的成员由 refresh_pool.py 每次刷新时实测筛出来（能开
+#   https://accounts.google.com/ 的才进组），所以这里只需要管「哪些域名进这个组」。
+#
+# 落点要求（ini 里 ruleset 行的位置很讲究）：
+#   这份规则集必须排在 ACL4SSR 的 DomainKeyword(google)（→ 🚀 节点选择）之前，
+#   但要排在下面这些之后，否则会抢走它们的流量：
+#     googleplay.list    → 📦 应用下载（dl.google.com / mtalk.google.com / gvt1.com …）
+#     googleplay_cn.list → 🎯 全球直连（国区 CDN：services.googleapis.cn …）
+#     BanProgramAD.list  → 🍃 应用净化（ads.google.com 等广告域）
+#     GoogleFCM.list     → 📢 谷歌FCM
+#     YouTube.list       → 📹 油管视频（googlevideo.com）
+#   所以 ruleset 行插在 YouTube.list 之后、Netflix.list 之前。
+
+# ---- Gmail 本体（含 smtp/imap/pop 子域）----
+DOMAIN-SUFFIX,gmail.com
+
+# ---- Google 静态资源 / 证书 / 表单 ----
+DOMAIN-SUFFIX,gstatic.com
+
+# ---- Google API（oauth2 / clients / content-autofill / safebrowsing …）----
+DOMAIN-SUFFIX,googleapis.com
+
+# ---- Google 主域：accounts. / mail. / www. / play. / gmail. 等全在它下面 ----
+DOMAIN-SUFFIX,google.com
+
+# ---- 各国分区站（不是 google.com 的子域，要单列；DoH 逐个验证过存在）----
+DOMAIN-SUFFIX,google.co.jp
+DOMAIN-SUFFIX,google.co.uk
+DOMAIN-SUFFIX,google.co.kr
+DOMAIN-SUFFIX,google.co.in
+DOMAIN-SUFFIX,google.co.id
+DOMAIN-SUFFIX,google.co.th
+DOMAIN-SUFFIX,google.de
+DOMAIN-SUFFIX,google.fr
+DOMAIN-SUFFIX,google.es
+DOMAIN-SUFFIX,google.it
+DOMAIN-SUFFIX,google.nl
+DOMAIN-SUFFIX,google.pl
+DOMAIN-SUFFIX,google.ru
+DOMAIN-SUFFIX,google.ca
+DOMAIN-SUFFIX,google.com.hk
+DOMAIN-SUFFIX,google.com.sg
+DOMAIN-SUFFIX,google.com.tw
+DOMAIN-SUFFIX,google.com.au
+DOMAIN-SUFFIX,google.com.br
+DOMAIN-SUFFIX,google.com.mx
+DOMAIN-SUFFIX,google.com.ar
+DOMAIN-SUFFIX,google.com.tr
+
+# 故意不写进来的（会跟别的组抢，写了反而坏事）：
+#   googlevideo.com     → 📹 油管视频（YouTube.list 管）
+#   dl.google.com 等     → 📦 应用下载（googleplay.list 管）
+#   gvt1.com            → 📦 应用下载
+#   ggpht.com           → 📦 应用下载（头像图，走哪边都能显示）
+#   googleusercontent.com → 📦 应用下载
+#   ads.google.com 等    → 🍃 应用净化（REJECT）
+#   services.googleapis.cn / googleapis.cn → 🎯 全球直连（国区 CDN）
+#   gmail.cn / gmailmail.cn → 国产仿冒域名，不是 Google
